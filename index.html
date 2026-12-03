@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Aparat</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      overflow: hidden;
+    }
+
+    video {
+      display: none;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 82px;
+      padding-top: env(safe-area-inset-top, 10px);
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 22px;
+      padding-right: 22px;
+      z-index: 20;
+    }
+
+    .top-icon-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      min-width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-icon-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .viewfinder-wrap {
+      position: fixed;
+      top: 82px;
+      bottom: 164px;
+      left: 0;
+      right: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #shutterFlash {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 85ms ease-out;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 164px;
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: 10px;
+      z-index: 20;
+    }
+
+    .modes-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .modes-row .active-mode {
+      color: #ffd60a;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px 10px 32px;
+    }
+
+    .gallery-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .gallery-thumb svg {
+      width: 22px;
+      height: 22px;
+      fill: rgba(255, 255, 255, 0.75);
+    }
+
+    .shutter-outer {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3.5px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .shutter-inner {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.08s ease;
+    }
+
+    .shutter-outer:active .shutter-inner {
+      transform: scale(0.88);
+    }
+
+    .flip-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .flip-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    #secretMenu {
+      position: fixed;
+      top: 90px;
+      right: 16px;
+      z-index: 30;
+      width: 245px;
+      background: rgba(22, 22, 24, 0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    #secretMenu.open {
+      display: flex;
+    }
+
+    #secretMenu select,
+    #secretMenu input[type="range"],
+    #secretMenu button {
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    #secretMenu select {
+      padding: 7px 8px;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    #secretMenu button {
+      padding: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    #startScreen button {
+      background: #ffd60a;
+      color: #000;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <video id="video" playsinline muted></video>
+  <div id="shutterFlash"></div>
+
+  <div class="top-bar">
+    <button class="top-icon-btn" id="flashBtn" aria-label="Błysk">
+      <svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+    </button>
+
+    <button class="top-icon-btn" id="hdrMenuBtn" aria-label="HDR">
+      HDR
+    </button>
+
+    <button class="top-icon-btn" id="liveBtn" aria-label="Live">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"/></svg>
+    </button>
+  </div>
+
+  <div class="viewfinder-wrap">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="modes-row">
+      <span>PORTRET</span>
+      <span class="active-mode">ZDJĘCIE</span>
+      <span>WIDEO</span>
+    </div>
+
+    <div class="controls-row">
+      <button class="gallery-thumb" id="galleryResetBtn" aria-label="Galeria">
+        <svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+      </button>
+
+      <button class="shutter-outer" id="shutterBtn" aria-label="Zrób zdjęcie">
+        <span class="shutter-inner"></span>
+      </button>
+
+      <button class="flip-btn" id="flipBtn" aria-label="Zmień kamerę">
+        <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 16.03 20 14.57 20 13c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 8.74C4.46 9.97 4 11.43 4 13c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="secretMenu">
+    <div style="font-weight:700; font-size:14px;">Podmiana karty</div>
+
+    <label>Karta po podmianie:</label>
+    <select id="cardSelect">
+      <option value="AS">As Pik (A♠)</option>
+      <option value="KH">Król Kier (K♥)</option>
+      <option value="QD">Dama Karo (Q♦)</option>
+      <option value="7C">Siódemka Trefl (7♣)</option>
+      <option value="0H">Dziesiątka Kier (10♥)</option>
+      <option value="JS">Walet Pik (J♠)</option>
+    </select>
+
+    <label>Jasność: <span id="brightVal">0.90</span></label>
+    <input type="range" id="brightRange" min="0.55" max="1.20" step="0.02" value="0.90" />
+
+    <label>Połysk / światło: <span id="sheenVal">0.22</span></label>
+    <input type="range" id="sheenRange" min="0.0" max="0.55" step="0.02" value="0.22" />
+
+    <button id="armBtn" style="background:#ffd60a; color:#000;">Uzbrój (Reset)</button>
+    <button id="closeMenuBtn" style="background:#3a3a3c; color:#fff;">Zamknij</button>
+  </div>
+
+  <div id="startScreen">
+    <div style="font-size:20px; font-weight:700;">Aparat</div>
+    <div id="loadStatus" style="font-size:13px; color:#a1a1a6; max-width:270px;">
+      Ładowanie modułu obrazu…
+    </div>
+    <button id="startBtn" disabled style="opacity:0.5;">Otwórz kamerę</button>
+  </div>
+</div>
+
+<script async src="https://docs.opencv.org/4.9.0/opencv.js" onload="onOpenCvReady()"></script>
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const loadStatus = document.getElementById('loadStatus');
+  const secretMenu = document.getElementById('secretMenu');
+  const shutterFlash = document.getElementById('shutterFlash');
+
+  let cvReady = false;
+  let illusionArmed = true;
+  let cardWasSeen = false;
+  let lastSeenTime = 0;
+  const DISAPPEAR_DELAY_MS = 350;
+
+  let selectedCardCode = 'AS';
+  let cardBrightness = 0.90;
+  let cardSheen = 0.22;
+
+  // Wygładzone 4 rogi wykrytej karty [TL, TR, BR, BL]
+  let smoothQuad = null;
+  const QUAD_LERP = 0.35;
+
+  // Tymczasowy canvas do rysowania podmienionej karty z połyskiem i zaokrągleniem
+  const overlayCanvas = document.createElement('canvas');
+  const overlayCtx = overlayCanvas.getContext('2d');
+
+  const cardImg = new Image();
+  cardImg.crossOrigin = 'anonymous';
+  let cardImgLoaded = false;
+
+  const fallbackCanvas = document.createElement('canvas');
+  fallbackCanvas.width = 300;
+  fallbackCanvas.height = 420;
+  const fbCtx = fallbackCanvas.getContext('2d');
+
+  function codeToLabel(code) {
+    const rankMap = { A: 'A', K: 'K', Q: 'Q', J: 'J', '0': '10', '7': '7' };
+    const suitMap = { S: '♠', H: '♥', D: '♦', C: '♣' };
+    return {
+      rank: rankMap[code[0]] || code[0],
+      suit: suitMap[code[1]] || '♠',
+      isRed: code[1] === 'H' || code[1] === 'D'
+    };
+  }
+
+  function buildFallbackCard(code) {
+    const { rank, suit, isRed } = codeToLabel(code);
+    const w = fallbackCanvas.width;
+    const h = fallbackCanvas.height;
+    fbCtx.clearRect(0, 0, w, h);
+
+    fbCtx.fillStyle = '#ece8df';
+    fbCtx.beginPath();
+    fbCtx.roundRect(0, 0, w, h, 22);
+    fbCtx.fill();
+
+    fbCtx.strokeStyle = isRed ? 'rgba(185, 28, 36, 0.25)' : 'rgba(24, 24, 27, 0.22)';
+    fbCtx.lineWidth = 2;
+    fbCtx.strokeRect(22, 22, w - 44, h - 44);
+
+    fbCtx.fillStyle = isRed ? '#b91c24' : '#18181b';
+    fbCtx.textAlign = 'center';
+
+    fbCtx.font = '700 40px Georgia, serif';
+    fbCtx.fillText(rank, 44, 62);
+    fbCtx.font = '34px serif';
+    fbCtx.fillText(suit, 44, 98);
+
+    fbCtx.save();
+    fbCtx.translate(w - 44, h - 62);
+    fbCtx.rotate(Math.PI);
+    fbCtx.font = '700 40px Georgia, serif';
+    fbCtx.fillText(rank, 0, 0);
+    fbCtx.font = '34px serif';
+    fbCtx.fillText(suit, 0, 36);
+    fbCtx.restore();
+
+    fbCtx.font = '136px serif';
+    fbCtx.fillText(suit, w / 2, h / 2 + 46);
+  }
+
+  function loadCardGraphic(code) {
+    cardImgLoaded = false;
+    buildFallbackCard(code);
+    cardImg.onload = () => { cardImgLoaded = true; };
+    cardImg.onerror = () => { cardImgLoaded = false; };
+    cardImg.src = `https://deckofcardsapi.com/static/img/${code}.png`;
+  }
+
+  loadCardGraphic(selectedCardCode);
+
+  function onOpenCvReady() {
+    if (typeof cv !== 'undefined' && cv.Mat) {
+      cvReady = true;
+      loadStatus.textContent = 'Zezwól na dostęp do kamery, aby uruchomić podgląd.';
+      startBtn.disabled = false;
+      startBtn.style.opacity = '1';
+    }
+  }
+
+  function armIllusion() {
+    illusionArmed = true;
+    cardWasSeen = false;
+    smoothQuad = null;
+  }
+
+  document.getElementById('hdrMenuBtn').addEventListener('click', () => {
+    secretMenu.classList.toggle('open');
+  });
+  document.getElementById('closeMenuBtn').addEventListener('click', () => {
+    secretMenu.classList.remove('open');
+  });
+  document.getElementById('armBtn').addEventListener('click', () => {
+    armIllusion();
+    secretMenu.classList.remove('open');
+  });
+  document.getElementById('galleryResetBtn').addEventListener('click', armIllusion);
+
+  document.getElementById('shutterBtn').addEventListener('click', () => {
+    shutterFlash.style.opacity = '0.85';
+    setTimeout(() => { shutterFlash.style.opacity = '0'; }, 85);
+  });
+
+  document.getElementById('flashBtn').addEventListener('click', (e) => {
+    e.currentTarget.style.color = e.currentTarget.style.color === 'rgb(255, 214, 10)' ? '#fff' : '#ffd60a';
+  });
+  document.getElementById('liveBtn').addEventListener('click', (e) => {
+    e.currentTarget.style.color = e.currentTarget.style.color === 'rgb(255, 214, 10)' ? '#fff' : '#ffd60a';
+  });
+
+  document.getElementById('cardSelect').addEventListener('change', (e) => {
+    selectedCardCode = e.target.value;
+    loadCardGraphic(selectedCardCode);
+  });
+  document.getElementById('brightRange').addEventListener('input', (e) => {
+    cardBrightness = parseFloat(e.target.value);
+    document.getElementById('brightVal').textContent = cardBrightness.toFixed(2);
+  });
+  document.getElementById('sheenRange').addEventListener('input', (e) => {
+    cardSheen = parseFloat(e.target.value);
+    document.getElementById('sheenVal').textContent = cardSheen.toFixed(2);
+  });
+
+  // Porządkuje 4 punkty czworokąta: [topLeft, topRight, bottomRight, bottomLeft]
+  function orderQuadPoints(pts) {
+    const sortedByY = [...pts].sort((a, b) => a.y - b.y);
+    const topTwo = sortedByY.slice(0, 2).sort((a, b) => a.x - b.x);
+    const bottomTwo = sortedByY.slice(2, 4).sort((a, b) => a.x - b.x);
+    return [topTwo[0], topTwo[1], bottomTwo[1], bottomTwo[0]];
+  }
+
+  // Wykrywa prostokąt karty na obrazie (zwraca 4 rogi lub null)
+  function detectCardQuad(frameCanvas) {
+    const procW = 320;
+    const procH = Math.round((frameCanvas.height / frameCanvas.width) * procW);
+    if (procW <= 0 || procH <= 0) return null;
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = procW;
+    tempCanvas.height = procH;
+    const tCtx = tempCanvas.getContext('2d');
+    tCtx.drawImage(frameCanvas, 0, 0, procW, procH);
+
+    const src = cv.imread(tempCanvas);
+    const gray = new cv.Mat();
+    const blurred = new cv.Mat();
+    const edges = new cv.Mat();
+    const contours = new cv.MatVector();
+    const hierarchy = new cv.Mat();
+
+    let bestQuad = null;
+    let bestArea = (procW * procH) * 0.035; // minimalny rozmiar karty w kadrze
+
+    try {
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+      cv.Canny(blurred, edges, 55, 155);
+      cv.findContours(edges, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+      const scaleX = frameCanvas.width / procW;
+      const scaleY = frameCanvas.height / procH;
+
+      for (let i = 0; i < contours.size(); i++) {
+        const cnt = contours.get(i);
+        const area = cv.contourArea(cnt);
+        if (area < bestArea) {
+          cnt.delete();
+          continue;
+        }
+
+        const peri = cv.arcLength(cnt, true);
+        const approx = new cv.Mat();
+        cv.approxPolyDP(cnt, approx, 0.025 * peri, true);
+
+        if (approx.rows === 4 && cv.isContourConvex(approx)) {
+          const pts = [];
+          for (let r = 0; r < 4; r++) {
+            pts.push({
+              x: approx.data32S[r * 2] * scaleX,
+              y: approx.data32S[r * 2 + 1] * scaleY
+            });
+          }
+
+          const ordered = orderQuadPoints(pts);
+          const wTop = Math.hypot(ordered[1].x - ordered[0].x, ordered[1].y - ordered[0].y);
+          const wBot = Math.hypot(ordered[2].x - ordered[3].x, ordered[2].y - ordered[3].y);
+          const hLeft = Math.hypot(ordered[3].x - ordered[0].x, ordered[3].y - ordered[0].y);
+          const hRight = Math.hypot(ordered[2].x - ordered[1].x, ordered[2].y - ordered[1].y);
+
+          const avgW = (wTop + wBot) / 2;
+          const avgH = (hLeft + hRight) / 2;
+          if (avgW > 20 && avgH > 20) {
+            const ratio = Math.max(avgW / avgH, avgH / avgW);
+            // Karta ma proporcję ok. 1.35 - 1.45 (dopuszczamy szerszy margines dla perspektywy)
+            if (ratio >= 1.15 && ratio <= 2.2) {
+              bestArea = area;
+              bestQuad = ordered;
+            }
+          }
+        }
+        approx.delete();
+        cnt.delete();
+      }
+    } finally {
+      src.delete();
+      gray.delete();
+      blurred.delete();
+      edges.delete();
+      contours.delete();
+      hierarchy.delete();
+    }
+
+    return bestQuad;
+  }
+
+  // Rysuje kartę wpisana w czworokąt 4 rogów z efektem światła i miękkich krawędzi
+  function drawReplacedCardInQuad(targetCtx, quad, width, height) {
+    overlayCanvas.width = width;
+    overlayCanvas.height = height;
+    overlayCtx.clearRect(0, 0, width, height);
+
+    // Wyznaczamy lokalny układ współrzędnych karty na podstawie górnej i lewej krawędzi
+    const tl = quad[0];
+    const tr = quad[1];
+    const br = quad[2];
+    const bl = quad[3];
+
+    const centerX = (tl.x + tr.x + br.x + bl.x) / 4;
+    const centerY = (tl.y + tr.y + br.y + bl.y) / 4;
+
+    const topVecX = tr.x - tl.x;
+    const topVecY = tr.y - tl.y;
+    const leftVecX = bl.x - tl.x;
+    const leftVecY = bl.y - tl.y;
+
+    const cardW = Math.max(30, (Math.hypot(topVecX, topVecY) + Math.hypot(br.x - bl.x, br.y - bl.y)) / 2);
+    const cardH = Math.max(42, (Math.hypot(leftVecX, leftVecY) + Math.hypot(br.x - tr.x, br.y - tr.y)) / 2);
+    const angle = Math.atan2(topVecY, topVecX);
+
+    overlayCtx.save();
+    overlayCtx.translate(centerX, centerY);
+    overlayCtx.rotate(angle);
+
+    // Lekkie dopasowanie jasności i ostrości do kamery przedniej
+    overlayCtx.filter = `brightness(${cardBrightness}) contrast(0.96) blur(0.4px)`;
+
+    const radius = Math.min(cardW, cardH) * 0.065;
+    overlayCtx.beginPath();
+    overlayCtx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+    overlayCtx.clip();
+
+    const sourceGraphic = cardImgLoaded ? cardImg : fallbackCanvas;
+    overlayCtx.drawImage(sourceGraphic, -cardW / 2, -cardH / 2, cardW, cardH);
+
+    // Subtelny połysk światła (jak na papierowej/lakierowanej karcie w kadrze)
+    if (cardSheen > 0) {
+      const sheenGrad = overlayCtx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
+      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${cardSheen})`);
+      sheenGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.02)');
+      sheenGrad.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+      overlayCtx.fillStyle = sheenGrad;
+      overlayCtx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+    }
+
+    // Delikatne przyciemnienie brzegów, aby wtopić kartę w głębię kadru
+    overlayCtx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    overlayCtx.lineWidth = 2;
+    overlayCtx.stroke();
+
+    overlayCtx.restore();
+
+    targetCtx.drawImage(overlayCanvas, 0, 0);
+  }
+
+  function renderLoop() {
+    if (!cvReady) {
+      requestAnimationFrame(renderLoop);
+      return;
+    }
+
+    if (video.readyState >= 2) {
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+
+      // 1. Bazowy podgląd z przedniej kamery w lustrzanym odbiciu
+      ctx.save();
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      const now = performance.now();
+
+      if (illusionArmed) {
+        const detected = detectCardQuad(canvas);
+
+        if (detected) {
+          cardWasSeen = true;
+          lastSeenTime = now;
+
+          if (!smoothQuad) {
+            smoothQuad = detected.map(p => ({ x: p.x, y: p.y }));
+          } else {
+            for (let i = 0; i < 4; i++) {
+              smoothQuad[i].x += (detected[i].x - smoothQuad[i].x) * QUAD_LERP;
+              smoothQuad[i].y += (detected[i].y - smoothQuad[i].y) * QUAD_LERP;
+            }
+          }
+
+          drawReplacedCardInQuad(ctx, smoothQuad, canvas.width, canvas.height);
+        } else {
+          // Jeśli karta była w kadrze i zniknęła na dłużej niż DISAPPEAR_DELAY_MS -> koniec podmiany
+          if (cardWasSeen && (now - lastSeenTime > DISAPPEAR_DELAY_MS)) {
+            illusionArmed = false;
+            smoothQuad = null;
+          }
+        }
+      }
+    }
+
+    requestAnimationFrame(renderLoop);
+  }
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      });
+      video.srcObject = stream;
+      await video.play();
+      startScreen.style.display = 'none';
+      armIllusion();
+      renderLoop();
+    } catch (err) {
+      alert('Błąd kamery (wymagane HTTPS i zgoda w przeglądarce): ' + err.message);
+    }
+  });
+</script>
+</body>
+</html>
